@@ -1,0 +1,230 @@
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{titling}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage[dvipsnames, svgnames, x11names]{xcolor}
+
+\lstset{
+	backgroundcolor=\color[rgb]{0.96,0.96,0.96},
+	keywordstyle=\color{blue}\bfseries,
+	identifierstyle=\color{black},
+	commentstyle=\color[rgb]{0,0.6,0},
+	stringstyle=\color[rgb]{0.58,0,0.82},
+	basicstyle=\small\ttfamily,
+	columns=fullflexible,
+	breaklines=true,
+	captionpos=t,
+	tabsize=4,
+	morekeywords={},
+	emph={self},
+	emphstyle=\bfseries\color{Rhodamine},
+	frame=lines,
+	framesep=1em,
+	rulesepcolor=\color{red!20!green!20!blue!20},
+	language=Python,
+	numbers=left,
+	showstringspaces=false,
+	numberstyle=\footnotesize,
+	extendedchars=false,
+	xleftmargin=3em
+}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.5em}
+\renewcommand{\arraystretch}{1.5}
+\linespread{1.3}
+
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ===== 可修改信息 =====
+\newcommand{\schoolname}{数学与统计学院}
+\newcommand{\classname}{数学强基2301}
+\newcommand{\studentid}{2233210080}
+\newcommand{\studentname}{袁浩然}
+\newcommand{\teachername}{孟德宇老师}
+\newcommand{\labplace}{数学实验中心}
+\newcommand{\experimenttitle}{K-means 算法解决多分类问题}
+\newcommand{\schoolyear}{2023--2024学年\quad 第二学期}
+
+\begin{document}
+
+\begin{titlepage}
+	\centering
+	{\includegraphics[scale=1]{figure1.jpg}}
+
+	\vspace{1.8cm}
+
+	{\heiti\zihao{-1} 机器学习\par}
+
+	\vspace{2.2cm}
+
+	{\zihao{3} 实验报告\par}
+
+	\vspace{1.8cm}
+
+	{\zihao{4} \schoolyear\par}
+
+	\vspace{1.8cm}
+
+	\renewcommand{\arraystretch}{2.0}
+	\begin{tabular}{>{\raggedleft\arraybackslash}p{7cm} p{9cm}}
+		学\hspace{2em}院： & \schoolname \\
+		班\hspace{2em}级： & \classname \\
+		学\hspace{2em}号： & \studentid \\
+		姓\hspace{2em}名： & \studentname \\
+		指导教师： & \teachername \\
+		实验地点： & \labplace \\
+	\end{tabular}
+
+	\vfill
+\end{titlepage}
+
+\section*{实验三：K-means 算法解决多分类问题}
+
+\section*{一、问题描述}
+本次实验给定一个二维数据集，数据集中一共包含 200 个样本，每个样本有 2 个特征。目标是使用 K-means 算法将这 200 个样本划分成 4 个簇，并将聚类结果可视化展示出来，同时标记最终的簇中心。
+
+根据实验要求，代码实现中尽量不直接调用现成算法函数，因此本实验采用手写 K-means 的方式完成，包括聚类中心初始化、样本分配、中心更新和收敛判断。
+
+\section*{二、算法原理}
+
+K-means 是一个经典的无监督聚类算法。基本思想很直接：给定 $n$ 个样本，把它们分组到 $K$ 个互不重叠的簇中，使得簇内的样本彼此相近，不同簇之间差异大。
+
+这个目标用数学语言表述就是最小化簇内平方和（或称惯性，WCSS）：
+$$J = \sum_{k=1}^{K}\sum_{\mathbf{x}_i \in C_k}\lVert \mathbf{x}_i-\boldsymbol{\mu}_k\rVert_2^2$$
+其中 $K$ 是簇的个数，$\boldsymbol{\mu}_k$ 是第 $k$ 个簇的中心，$C_k$ 是该簇包含的样本集合。
+
+算法的核心是一个简单的两步循环。第一步，对各样本，计算它到每个簇中心的欧氏距离 $d(\mathbf{x}_i,\boldsymbol{\mu}_k) = \|\mathbf{x}_i-\boldsymbol{\mu}_k\|_2$，然后把它分配到距离最近的中心。第二步，重新计算每个簇的中心，方法就是对该簇内所有样本求均值：
+$$\boldsymbol{\mu}_k^{(t+1)} = \frac{1}{|C_k^{(t)}|}\sum_{\mathbf{x}_i \in C_k^{(t)}}\mathbf{x}_i$$
+
+这两个步骤反复迭代直到中心位置基本不再变化。每一次迭代后目标函数值只会下降或保持不变，这是因为分配步已经选择了最近的中心，更新步得到的新中心是该簇内样本的最优位置（可以证明求均值最小化平方误差）。由于目标函数有下界零，所以算法必然收敛。
+
+但需要注意，这个算法只能保证收敛到某个局部最优解，不一定是全局最优。最终结果的好坏很大程度上取决于初始中心的选择。在实现中如果某个簇暂时没有样本分配到它，我们保持该中心不变或马上随机选一个样本替换它，以防簇消失。
+
+初始化的方式有几种。最简单的是直接随机选择 $K$ 个样本作为初始中心。更好的做法是 K-means++，先随机挑一个点，然后每次选择距已有中心最远的点作为新中心，这样可以降低陷入不好局部最优的风险。
+
+从复杂度看，每次迭代要计算 $n \times K$ 个距离并更新中心，时间是 $O(nKd)$。如果收敛需要 $T$ 次迭代，总时间就是 $O(TnKd)$。空间用来存样本、中心和标签，大约 $O((n+K)d)$。
+
+\section*{三、实验步骤与实现细节}
+
+实现 K-means 的关键步骤包括几个方面。首先生成数据，我们设定 4 个不同的中心点，然后在每个中心附近生成 50 个符合高斯分布的样本，标准差设为 0.8，这样得到 200 个样本。这种数据生成方式保证有明显的簇结构。
+
+初始化时直接从这 200 个样本中随机抽取 4 个点作为初始聚类中心。之后在每次迭代中，首先计算所有样本到各中心的欧氏距离，用向量化操作实现以提高速度，然后把每个样本分配到距离最近的中心。接着，对每个簇内的样本求均值来更新该簇的中心。如果某个簇暂时没有样本分配到它，我们就随机从样本集中选一个点替换它，防止簇消失。
+
+每次迭代都记录一下目标函数值，就是所有簇内样本到其中心的平方距离之和。同时计算新旧中心的位移距离。当位移小于设定阈值（比如 $10^{-4}$）或达到最大迭代次数 100 次时，算法终止。
+
+\section*{四、核心代码}
+
+下面是实现中最关键的部分代码，包括距离计算、样本分配、中心更新和迭代过程。这展示了如何用 NumPy 来手写而不调用现成库的 K-means。
+
+\begin{lstlisting}
+class KMeansScratch:
+	def __init__(self, n_clusters=4, max_iter=100, tol=1e-4, random_state=7):
+		self.n_clusters = n_clusters
+		self.max_iter = max_iter
+		self.tol = tol
+		self.random_state = random_state
+		self.centers_ = None
+		self.labels_ = None
+		self.inertia_history_ = []
+
+	def _assign_labels(self, x, centers):
+		diff = x[:, np.newaxis, :] - centers[np.newaxis, :, :]
+		distance = np.sqrt(np.sum(diff ** 2, axis=2))
+		return np.argmin(distance, axis=1)
+
+	def _update_centers(self, x, labels, old_centers):
+		new_centers = np.zeros_like(old_centers)
+		for k in range(self.n_clusters):
+			cluster_points = x[labels == k]
+			if cluster_points.shape[0] == 0:
+				new_centers[k] = old_centers[k]
+			else:
+				new_centers[k] = np.mean(cluster_points, axis=0)
+		return new_centers
+
+	def fit(self, x):
+		centers = self._initialize_centers(x)
+		for _ in range(self.max_iter):
+			labels = self._assign_labels(x, centers)
+			new_centers = self._update_centers(x, labels, centers)
+			if np.linalg.norm(new_centers - centers) < self.tol:
+				break
+			centers = new_centers
+		self.centers_ = centers
+		self.labels_ = self._assign_labels(x, centers)
+		return self
+\end{lstlisting}
+
+\section*{五、算法的局限性与改进}
+
+K-means 虽然简单高效，但在实际应用中有不少问题需要注意。
+
+首先，这个算法只能保证收敛到某个局部最优解，不一定是全局最优。这意味着初始中心的位置对最终结果有很大影响。对同一个数据集，不同的初始化可能得到完全不同的聚类结果。这也是为什么有时候多跑几遍算法、取最好的结果是个实用的做法。
+
+其次，K-means 需要事先指定簇的个数 $K$。但在很多真实问题中，最优的簇数 $K$ 是未知的。这时候可以尝试不同的 $K$ 值，用肘部法则（Elbow Method）来找一个合理的选择。具体做法是对不同的 $K$ 值运行一遍算法，然后绘制目标函数值 $J(K)$ 随 $K$ 的变化。通常会看到一个"拐点"或"肘部"，那里往往对应比较好的簇数。另一个方法是用轮廓系数，对每个样本计算它到同簇样本的平均距离和到最近邻簇的平均距离的比值，然后求平均。轮廓系数越接近 1 说明聚类质量越好。
+
+K-means 对数据异常值比较敏感。因为它用的是样本均值来计算新中心，几个极端的离群点会显著改变中心位置，破坏聚类质量。对于含有噪声的数据，这个问题会更明显。
+
+另一个局限是 K-means 隐函地假设各个簇是球形的、大小相当的。这对很多数据集不符。比如面对细长的或月牙形的簇，K-means 会给出很不理想的划分。
+
+还有，K-means 基于欧氏距离，所以对特征的尺度很敏感。如果不同维度的数据量纲差差很大，某些维度会主导距离计算，结果不太合理。这就是为什么在聚类前通常要做数据标准化，比如 Z-score 标准化或 Min-Max 归一化。
+
+针对这些问题有一些改进办法。比如用 K-means++ 来初始化，它先随机选一个点作为第一个中心，然后每次都选择距已有中心最远的点作为新中心，这样能降低陷入不好局部最优的风险。另一个简单但有效的做法是多次运行 K-means，每次用不同的随机初始化，然后选择结果最好的一次。
+
+还有一些 K-means 的变种值得了解。Mini-batch K-means 在大数据集上很有用，它每次迭代不用全部数据，而是随机抽取一个小批次来更新中心，这样能大大加快速度。K-medoids 不用均值而用实际的数据点作为中心，这对异常值更鲁棒。高斯混合模型是 K-means 的概率版本，每个样本有一定的概率属于各簇，而不是硬性分配到一个簇，通常能给出更细致的结果。
+
+在实际应用前做好数据预处理也很重要。除了标准化特征外，还可以移除明显的噪声或无关特征。对于维度特别高的数据，用主成分分析（PCA）降维也会有帮助，既能提高聚类效率，有时候还能改善质量。
+
+\section*{六、实验结果与分析}
+
+本实验最终将 200 个样本划分为 4 个簇。从结果看，簇内的样本分布比较紧凑，不同簇之间的分界也比较明显，说明聚类中心的位置选得还不错。随着算法迭代，目标函数值（也就是簇内平方和）不断下降并逐渐稳定，这正是 K-means 应有的收敛特性。
+
+原始数据在二维平面上能看到明显的四团分布，这是因为我们在生成数据时就是围绕四个不同的中心点生成样本的。聚类后，不同的簇用不同的颜色标记，聚类中心用一个较大的黑色标记表示，位置恰好在各簇样本密集的区域附近。目标函数曲线前期下降得比较快，到了后期下降就变缓了，最终基本平稳，这是典型的聚类收敛曲线的样子。
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.82\textwidth]{origin_data.png}
+	\caption{原始二维数据分布（200 个样本）}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{cluster_output.png}
+	\caption{K-means 聚类结果与簇中心（K=4）}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.78\textwidth]{loss_curve.png}
+	\caption{目标函数值随迭代次数变化曲线}
+\end{figure}
+
+\section*{七、实验中遇到的问题与处理}
+
+做这个实验的过程中遇到过几个小问题。一是空簇的问题。在某次随机初始化下，有时候几个簇中心离得太近，或者初始位置不好，导致有个别簇暂时没有样本分配到它。我们的处理办法是给空簇随机选一个样本作为新中心，这样能保证簇的数量始终是 $K$ 个。
+
+另一个是初始化敏感的问题。不同的初始中心会影响聚类的速度和最终结果。为了能可靠地复现实验结果，我们固定了随机种子，这样每次跑都会得到一样的初始化。
+
+最后收敛判断的问题。最初想的是看样本的标签是否还在变化，但这样有个弊端：在边界附近的样本可能会在相邻簇之间反复摇摆，导致标签持续在变但实际上已经基本稳定了。后来改成用中心位移的大小作为停止条件，设置一个阈值比如 $10^{-4}$，当中心移动不超过这个距离时就停止迭代。这样收敛判断就稳定多了。
+
+\section*{八、实验总结}
+
+这次实验完整地走通了 K-means 算法的主要流程：从随机初始化开始，反复进行样本分配和中心更新，最后收敛。比如为什么要反复迭代、为什么目标函数值会单调下降、为什么不同初始化可能导致不同结果，这些问题现在都有了更直观的认识。
+
+\end{document}
