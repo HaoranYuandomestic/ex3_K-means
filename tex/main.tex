@@ -60,39 +60,18 @@
 \newcommand{\labplace}{数学实验中心}
 \newcommand{\experimenttitle}{K-means 算法解决多分类问题}
 \newcommand{\schoolyear}{2023--2024学年\quad 第二学期}
+\usepackage{fancyhdr}
 
+% 设置 fancyhdr 样式
+\fancypagestyle{plain}{
+	\fancyhf{} % 清除所有预设的页眉和页脚
+	\renewcommand{\headrulewidth}{0pt} % 如果不需要页眉线
+	\renewcommand{\footrulewidth}{0pt} % 如果不需要页脚线
+}
+
+% 应用新的 plain 样式到所有页面
+\pagestyle{plain}
 \begin{document}
-
-\begin{titlepage}
-	\centering
-	{\includegraphics[scale=1]{figure1.jpg}}
-
-	\vspace{1.8cm}
-
-	{\heiti\zihao{-1} 机器学习\par}
-
-	\vspace{2.2cm}
-
-	{\zihao{3} 实验报告\par}
-
-	\vspace{1.8cm}
-
-	{\zihao{4} \schoolyear\par}
-
-	\vspace{1.8cm}
-
-	\renewcommand{\arraystretch}{2.0}
-	\begin{tabular}{>{\raggedleft\arraybackslash}p{7cm} p{9cm}}
-		学\hspace{2em}院： & \schoolname \\
-		班\hspace{2em}级： & \classname \\
-		学\hspace{2em}号： & \studentid \\
-		姓\hspace{2em}名： & \studentname \\
-		指导教师： & \teachername \\
-		实验地点： & \labplace \\
-	\end{tabular}
-
-	\vfill
-\end{titlepage}
 
 \section*{实验三：K-means 算法解决多分类问题}
 
@@ -130,7 +109,7 @@ $$\boldsymbol{\mu}_k^{(t+1)} = \frac{1}{|C_k^{(t)}|}\sum_{\mathbf{x}_i \in C_k^{
 
 \section*{四、核心代码}
 
-下面是实现中最关键的部分代码，包括距离计算、样本分配、中心更新和迭代过程。这展示了如何用 NumPy 来手写而不调用现成库的 K-means。
+下面是实现中最关键的部分代码，包括距离计算、样本分配、中心更新和迭代过程。这展示了如何用 NumPy 来手写而不调用现成库的 K-means。The code of this part is available at \footnote{https://github.com/HaoranYuandomestic/ex3\_K-means.git}
 
 \begin{lstlisting}
 class KMeansScratch:
